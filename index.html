@@ -1,0 +1,988 @@
+
+<style>
+/* ===== Modern Sparse Table Visualizer Theme ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --cell-size: 56px;
+  --cell-gap: 8px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --bg: #f6f8ff;
+  --bg-2: #eef2ff;
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-solid: #ffffff;
+  --surface-soft: #f8faff;
+  --text: #162033;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+  --border: rgba(148, 163, 184, 0.28);
+  --border-strong: rgba(99, 102, 241, 0.35);
+  --primary: #6366f1;
+  --primary-dark: #4338ca;
+  --primary-soft: #e0e7ff;
+  --green: #22c55e;
+  --green-soft: #dcfce7;
+  --blue: #0ea5e9;
+  --blue-soft: #e0f2fe;
+  --orange: #f59e0b;
+  --orange-soft: #fef3c7;
+  --purple: #8b5cf6;
+  --purple-soft: #ede9fe;
+  --pink: #ec4899;
+  --pink-soft: #fce7f3;
+  --shadow: 0 24px 70px rgba(30, 41, 59, 0.14);
+  --shadow-sm: 0 10px 28px rgba(30, 41, 59, 0.10);
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(99, 102, 241, 0.24), transparent 36rem),
+    radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.18), transparent 34rem),
+    linear-gradient(135deg, var(--bg), var(--bg-2));
+}
+
+button,
+input {
+  font: inherit;
+}
+
+#app {
+  width: min(1180px, calc(100% - 28px));
+  margin: 28px auto;
+  padding: clamp(1.1rem, 2vw, 2rem);
+  font-family: var(--font-sans);
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  position: relative;
+  overflow: hidden;
+}
+
+#app::before {
+  content: "Sparse Table Visualizer";
+  display: block;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  font-size: clamp(1.65rem, 3vw, 2.55rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  color: transparent;
+  background: linear-gradient(90deg, var(--primary-dark), var(--blue), var(--purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  border-bottom: 1px solid var(--border);
+}
+
+#app::after {
+  content: "Build, query, and explore Range Min / Max / GCD in a clean interactive interface.";
+  position: absolute;
+  top: 82px;
+  left: clamp(1.1rem, 2vw, 2rem);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+h2.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.section {
+  margin-bottom: 1.45rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.85rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Array input bar */
+.array-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.array-bar input[type=text] {
+  flex: 1;
+  min-width: 240px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  outline: none;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.array-bar input[type=text]:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+}
+
+button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  box-shadow: 0 12px 22px rgba(99, 102, 241, 0.22);
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(99, 102, 241, 0.28);
+  filter: saturate(1.08);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+.array-bar button {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 0 18px;
+}
+
+.array-bar button:nth-of-type(2) {
+  background: linear-gradient(135deg, var(--blue), var(--primary));
+}
+
+/* Array display */
+.array-display {
+  display: flex;
+  gap: var(--cell-gap);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0.35rem 0.2rem 0.65rem;
+  scrollbar-width: thin;
+}
+
+.arr-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--cell-size);
+  height: var(--cell-size);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8faff);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 850;
+  color: var(--text);
+  transition: transform 0.18s, background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
+
+.arr-cell:hover {
+  transform: translateY(-4px) scale(1.03);
+  border-color: var(--primary);
+}
+
+.arr-cell .idx {
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.10);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.arr-cell.in-range {
+  background: linear-gradient(180deg, var(--green-soft), #f0fdf4);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #166534;
+}
+
+.arr-cell.result-min {
+  background: linear-gradient(180deg, var(--blue-soft), #eff6ff);
+  border-color: rgba(14, 165, 233, 0.65);
+  color: #075985;
+  box-shadow: 0 12px 28px rgba(14, 165, 233, 0.24);
+}
+
+.arr-cell.result-max {
+  background: linear-gradient(180deg, var(--orange-soft), #fff7ed);
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #92400e;
+}
+
+.arr-cell.result-gcd {
+  background: linear-gradient(180deg, var(--purple-soft), #faf5ff);
+  border-color: rgba(139, 92, 246, 0.65);
+  color: #5b21b6;
+}
+
+.arr-cell.left-bound { box-shadow: inset 4px 0 0 var(--green), 0 12px 28px rgba(34, 197, 94, 0.18); }
+.arr-cell.right-bound { box-shadow: inset -4px 0 0 var(--green), 0 12px 28px rgba(34, 197, 94, 0.18); }
+.arr-cell.left-bound.right-bound { box-shadow: inset 4px 0 0 var(--green), inset -4px 0 0 var(--green), 0 12px 28px rgba(34, 197, 94, 0.18); }
+
+/* Mode tabs */
+.mode-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 1.2rem 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  overflow-x: auto;
+}
+
+.mode-tab {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  transition: all 0.18s;
+  flex-shrink: 0;
+}
+
+.mode-tab:hover {
+  color: var(--primary-dark);
+  background: rgba(99, 102, 241, 0.10);
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+.mode-tab.active {
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  box-shadow: 0 12px 22px rgba(99, 102, 241, 0.22);
+}
+
+/* Query panel */
+.query-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.q-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.8rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.q-control label {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.q-control input[type=range] {
+  flex: 1;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.q-control span {
+  min-width: 32px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: white;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  border: 1px solid var(--border);
+}
+
+/* Result cards */
+.result-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.rcard {
+  position: relative;
+  overflow: hidden;
+  min-width: 100px;
+  padding: 1rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8faff);
+  box-shadow: var(--shadow-sm);
+}
+
+.rcard::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--primary);
+  opacity: 0.75;
+}
+
+.rcard.min::before { background: var(--blue); }
+.rcard.max::before { background: var(--orange); }
+.rcard.gcd::before { background: var(--purple); }
+
+.rcard .label {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rcard .value {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 900;
+}
+
+.rcard.min .value { color: #0369a1; }
+.rcard.max .value { color: #b45309; }
+.rcard.gcd .value { color: #6d28d9; }
+
+/* Step explanation */
+.step-box {
+  background: linear-gradient(180deg, var(--surface-solid), var(--surface-soft));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1rem 1.1rem;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.75;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+}
+
+.step-box strong {
+  color: var(--text);
+  font-weight: 900;
+}
+
+.step-box code {
+  padding: 3px 7px;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 8px;
+  background: #eef2ff;
+  color: var(--primary-dark);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* Sparse table grid */
+.st-scroll {
+  overflow-x: auto;
+  padding: 0.3rem 0.2rem 0.75rem;
+  scrollbar-width: thin;
+}
+
+.st-grid {
+  display: grid;
+  gap: var(--cell-gap);
+  width: max-content;
+}
+
+.st-cell {
+  width: var(--cell-size);
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8faff);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: default;
+  transition: transform 0.15s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.st-cell:not(.header):not(.invalid):hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: 0 10px 18px rgba(99, 102, 241, 0.16);
+}
+
+.st-cell.header {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.st-cell.invalid {
+  opacity: 0.32;
+  background: rgba(226, 232, 240, 0.45);
+  color: var(--text-faint);
+}
+
+.st-cell.highlighted-l,
+.st-cell.highlighted-r,
+.st-cell.highlighted-both {
+  transform: scale(1.08);
+  z-index: 1;
+  font-weight: 950;
+}
+
+.st-cell.highlighted-l {
+  background: linear-gradient(180deg, var(--blue-soft), #dbeafe);
+  border-color: rgba(14, 165, 233, 0.75);
+  color: #075985;
+  box-shadow: 0 12px 24px rgba(14, 165, 233, 0.25);
+}
+
+.st-cell.highlighted-r {
+  background: linear-gradient(180deg, var(--green-soft), #dcfce7);
+  border-color: rgba(34, 197, 94, 0.75);
+  color: #166534;
+  box-shadow: 0 12px 24px rgba(34, 197, 94, 0.25);
+}
+
+.st-cell.highlighted-both {
+  background: linear-gradient(180deg, var(--pink-soft), #fbcfe8);
+  border-color: rgba(236, 72, 153, 0.75);
+  color: #9d174d;
+  box-shadow: 0 12px 24px rgba(236, 72, 153, 0.25);
+}
+
+/* Build stepper */
+.build-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.build-step-controls button {
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.build-step-controls span {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+/* Nice scrollbars */
+.array-display::-webkit-scrollbar,
+.st-scroll::-webkit-scrollbar,
+.mode-tabs::-webkit-scrollbar {
+  height: 9px;
+}
+
+.array-display::-webkit-scrollbar-thumb,
+.st-scroll::-webkit-scrollbar-thumb,
+.mode-tabs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.35);
+}
+
+.array-display::-webkit-scrollbar-track,
+.st-scroll::-webkit-scrollbar-track,
+.mode-tabs::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.16);
+  border-radius: 999px;
+}
+
+@media (max-width: 760px) {
+  #app {
+    width: min(100% - 18px, 1180px);
+    margin: 10px auto;
+    border-radius: 18px;
+  }
+
+  #app::after {
+    position: static;
+    display: block;
+    margin: -0.85rem 0 1rem;
+    font-size: 0.85rem;
+  }
+
+  .section {
+    padding: 0.85rem;
+  }
+
+  .query-panel,
+  .result-cards {
+    grid-template-columns: 1fr;
+  }
+
+  :root {
+    --cell-size: 50px;
+    --cell-gap: 6px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #020617;
+    --bg-2: #0f172a;
+    --surface: rgba(15, 23, 42, 0.84);
+    --surface-solid: #111827;
+    --surface-soft: #0f172a;
+    --text: #e5e7eb;
+    --text-muted: #cbd5e1;
+    --text-faint: #64748b;
+    --border: rgba(148, 163, 184, 0.22);
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+    --shadow-sm: 0 10px 28px rgba(0, 0, 0, 0.24);
+  }
+
+  body {
+    background:
+      radial-gradient(circle at top left, rgba(99, 102, 241, 0.30), transparent 36rem),
+      radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.20), transparent 34rem),
+      linear-gradient(135deg, var(--bg), var(--bg-2));
+  }
+
+  .section,
+  .mode-tabs {
+    background: rgba(15, 23, 42, 0.62);
+  }
+
+  .array-bar input[type=text],
+  .q-control span,
+  .build-step-controls span {
+    background: #020617;
+    color: var(--text);
+  }
+
+  .arr-cell,
+  .st-cell,
+  .rcard,
+  .step-box {
+    background: linear-gradient(180deg, #111827, #0f172a);
+  }
+
+  .step-box code {
+    background: rgba(99, 102, 241, 0.20);
+    color: #c7d2fe;
+  }
+
+  .arr-cell.in-range { background: linear-gradient(180deg, #14532d, #052e16); color: #bbf7d0; }
+  .arr-cell.result-min { background: linear-gradient(180deg, #075985, #082f49); color: #bae6fd; }
+  .arr-cell.result-max { background: linear-gradient(180deg, #92400e, #451a03); color: #fde68a; }
+  .arr-cell.result-gcd { background: linear-gradient(180deg, #5b21b6, #2e1065); color: #ddd6fe; }
+
+  .st-cell.highlighted-l { background: linear-gradient(180deg, #075985, #082f49); color: #bae6fd; }
+  .st-cell.highlighted-r { background: linear-gradient(180deg, #166534, #052e16); color: #bbf7d0; }
+  .st-cell.highlighted-both { background: linear-gradient(180deg, #9d174d, #500724); color: #fbcfe8; }
+}
+</style>
+
+<div id="app">
+  <h2 class="sr-only">Interactive Sparse Table visualizer — build a range query data structure and explore O(1) Min, Max, and GCD queries step by step.</h2>
+
+  <!-- Array input -->
+  <div class="section">
+    <div class="section-label">Input array</div>
+    <div class="array-bar" style="margin-bottom:10px">
+      <input type="text" id="arr-input" value="4, 8, 1, 12, 3, 7, 5, 2, 9, 6" placeholder="e.g. 4, 8, 1, 12, 3">
+      <button onclick="rebuild()">Build table</button>
+      <button onclick="randomize()">Random</button>
+    </div>
+    <div class="array-display" id="array-display"></div>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="setMode('query')" id="tab-query">Query explorer</button>
+    <button class="mode-tab" onclick="setMode('build')" id="tab-build">Build walkthrough</button>
+    <button class="mode-tab" onclick="setMode('table')" id="tab-table">Sparse table</button>
+  </div>
+
+  <!-- QUERY MODE -->
+  <div id="mode-query">
+    <div class="section">
+      <div class="section-label">Range [L, R]</div>
+      <div class="query-panel" style="margin-bottom:12px">
+        <div class="q-control">
+          <label>L</label>
+          <input type="range" id="sl-l" min="0" max="9" value="2" oninput="updateQuery()">
+          <span id="lv">2</span>
+        </div>
+        <div class="q-control">
+          <label>R</label>
+          <input type="range" id="sl-r" min="0" max="9" value="7" oninput="updateQuery()">
+          <span id="rv">7</span>
+        </div>
+      </div>
+      <div class="result-cards" id="result-cards">
+        <div class="rcard min"><div class="label">Min</div><div class="value" id="res-min">—</div></div>
+        <div class="rcard max"><div class="label">Max</div><div class="value" id="res-max">—</div></div>
+        <div class="rcard gcd"><div class="label">GCD</div><div class="value" id="res-gcd">—</div></div>
+        <div class="rcard"><div class="label">Range length</div><div class="value" id="res-len">—</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">O(1) lookup — how it works</div>
+      <div class="step-box" id="step-explain">—</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Sparse table (Min) — overlapping windows highlighted</div>
+      <div class="st-scroll"><div class="st-grid" id="st-grid-query"></div></div>
+    </div>
+  </div>
+
+  <!-- BUILD MODE -->
+  <div id="mode-build" style="display:none">
+    <div class="section">
+      <div class="section-label">Build phase: O(n log n) — filling level by level</div>
+      <div class="step-box" id="build-explain">—</div>
+      <div class="build-step-controls">
+        <button onclick="buildPrev()">← Prev</button>
+        <span id="build-step-label">Level 0 of ?</span>
+        <button onclick="buildNext()">Next →</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="st-scroll"><div class="st-grid" id="st-grid-build"></div></div>
+    </div>
+  </div>
+
+  <!-- TABLE MODE -->
+  <div id="mode-table" style="display:none">
+    <div class="section">
+      <div class="section-label">Full sparse table — Min, Max, GCD</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="mode-tab active" id="tbl-min-btn" onclick="setTableView('min')">Min</button>
+        <button class="mode-tab" id="tbl-max-btn" onclick="setTableView('max')">Max</button>
+        <button class="mode-tab" id="tbl-gcd-btn" onclick="setTableView('gcd')">GCD</button>
+      </div>
+      <div class="step-box" style="margin-bottom:10px" id="table-interp">sparse[i][j] = min in range [i, i + 2<sup>j</sup> − 1]</div>
+      <div class="st-scroll"><div class="st-grid" id="st-grid-full"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let arr = [];
+let sparseMin = [], sparseMax = [], sparseGCD = [], log2Floor = [], LOG = 0;
+let mode = 'query';
+let tableView = 'min';
+let buildLevel = 0;
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+function buildTables() {
+  const n = arr.length;
+  if (n === 0) return;
+  LOG = Math.floor(Math.log2(n)) + 2;
+  sparseMin = Array.from({length: n}, () => new Array(LOG).fill(0));
+  sparseMax = Array.from({length: n}, () => new Array(LOG).fill(0));
+  sparseGCD = Array.from({length: n}, () => new Array(LOG).fill(0));
+  log2Floor = new Array(n + 1).fill(0);
+  for (let i = 0; i < n; i++) {
+    sparseMin[i][0] = arr[i];
+    sparseMax[i][0] = arr[i];
+    sparseGCD[i][0] = arr[i];
+  }
+  for (let j = 1; j < LOG; j++) {
+    for (let i = 0; i + (1 << j) - 1 < n; i++) {
+      const left = i, right = i + (1 << (j - 1));
+      sparseMin[i][j] = Math.min(sparseMin[left][j-1], sparseMin[right][j-1]);
+      sparseMax[i][j] = Math.max(sparseMax[left][j-1], sparseMax[right][j-1]);
+      sparseGCD[i][j] = gcd(sparseGCD[left][j-1], sparseGCD[right][j-1]);
+    }
+  }
+  log2Floor[1] = 0;
+  for (let i = 2; i <= n; i++) log2Floor[i] = log2Floor[i >> 1] + 1;
+}
+
+function queryMin(l, r) {
+  const k = log2Floor[r - l + 1];
+  return Math.min(sparseMin[l][k], sparseMin[r - (1 << k) + 1][k]);
+}
+function queryMax(l, r) {
+  const k = log2Floor[r - l + 1];
+  return Math.max(sparseMax[l][k], sparseMax[r - (1 << k) + 1][k]);
+}
+function queryGCD(l, r) {
+  const k = log2Floor[r - l + 1];
+  return gcd(sparseGCD[l][k], sparseGCD[r - (1 << k) + 1][k]);
+}
+
+function rebuild() {
+  const raw = document.getElementById('arr-input').value;
+  arr = raw.split(/[,\s]+/).map(s => parseInt(s)).filter(n => !isNaN(n)).slice(0, 16);
+  if (arr.length < 1) return;
+  buildTables();
+  // Update sliders
+  const sl_l = document.getElementById('sl-l');
+  const sl_r = document.getElementById('sl-r');
+  sl_l.max = arr.length - 1;
+  sl_r.max = arr.length - 1;
+  sl_l.value = Math.min(parseInt(sl_l.value), arr.length - 1);
+  sl_r.value = Math.min(parseInt(sl_r.value), arr.length - 1);
+  if (parseInt(sl_l.value) > parseInt(sl_r.value)) sl_r.value = sl_l.value;
+  buildLevel = 0;
+  renderArrayDisplay();
+  if (mode === 'query') updateQuery();
+  else if (mode === 'build') renderBuildMode();
+  else if (mode === 'table') renderFullTable();
+}
+
+function randomize() {
+  const n = 6 + Math.floor(Math.random() * 7);
+  arr = Array.from({length: n}, () => 1 + Math.floor(Math.random() * 20));
+  document.getElementById('arr-input').value = arr.join(', ');
+  rebuild();
+}
+
+function renderArrayDisplay(hiL = -1, hiR = -1, queryMode = null) {
+  const el = document.getElementById('array-display');
+  el.innerHTML = arr.map((v, i) => {
+    let cls = 'arr-cell';
+    if (hiL >= 0 && i >= hiL && i <= hiR) {
+      if (queryMode === 'min' && v === queryMin(hiL, hiR)) cls += ' result-min';
+      else if (queryMode === 'max' && v === queryMax(hiL, hiR)) cls += ' result-max';
+      else if (queryMode === 'gcd') cls += ' in-range';
+      else cls += ' in-range';
+    }
+    if (i === hiL) cls += ' left-bound';
+    if (i === hiR) cls += ' right-bound';
+    return `<div class="${cls}"><span>${v}</span><span class="idx">${i}</span></div>`;
+  }).join('');
+}
+
+function updateQuery() {
+  const l = parseInt(document.getElementById('sl-l').value);
+  let r = parseInt(document.getElementById('sl-r').value);
+  if (r < l) { r = l; document.getElementById('sl-r').value = l; }
+  document.getElementById('lv').textContent = l;
+  document.getElementById('rv').textContent = r;
+
+  const mn = queryMin(l, r);
+  const mx = queryMax(l, r);
+  const gc = queryGCD(l, r);
+  const len = r - l + 1;
+  const k = log2Floor[len];
+  const winSize = 1 << k;
+  const r2 = r - winSize + 1;
+
+  document.getElementById('res-min').textContent = mn;
+  document.getElementById('res-max').textContent = mx;
+  document.getElementById('res-gcd').textContent = gc;
+  document.getElementById('res-len').textContent = len;
+
+  renderArrayDisplay(l, r, 'min');
+
+  const sameWindow = (r2 === l);
+  const explain = `
+    <strong>Query [${l}, ${r}]</strong> — length ${len}<br>
+    k = ⌊log₂(${len})⌋ = <strong>${k}</strong>, window size = 2<sup>${k}</sup> = <strong>${winSize}</strong><br>
+    Left window:  <code>sparse[${l}][${k}]</code> covers [${l}, ${l + winSize - 1}]<br>
+    Right window: <code>sparse[${r2}][${k}]</code> covers [${r2}, ${r}]${sameWindow ? ' (same — length is exact power of 2)' : ' (windows overlap — OK for idempotent ops)'}<br><br>
+    Min = min(${sparseMin[l][k]}, ${sparseMin[r2][k]}) = <strong>${mn}</strong> &nbsp;|&nbsp;
+    Max = max(${sparseMax[l][k]}, ${sparseMax[r2][k]}) = <strong>${mx}</strong> &nbsp;|&nbsp;
+    GCD = gcd(${sparseGCD[l][k]}, ${sparseGCD[r2][k]}) = <strong>${gc}</strong>
+  `;
+  document.getElementById('step-explain').innerHTML = explain;
+
+  renderQueryTable(l, r, k, r2);
+}
+
+function renderQueryTable(l, r, k, r2) {
+  const n = arr.length;
+  const grid = document.getElementById('st-grid-query');
+  const cols = k + 2;
+  grid.style.gridTemplateColumns = `38px repeat(${cols}, var(--cell-size))`;
+  let html = `<div class="st-cell header"></div>`;
+  for (let j = 0; j <= k + 1; j++) html += `<div class="st-cell header">2<sup>${j}</sup></div>`;
+  for (let i = 0; i < n; i++) {
+    html += `<div class="st-cell header" style="font-size:11px">${i}</div>`;
+    for (let j = 0; j <= k + 1; j++) {
+      const valid = i + (1 << j) - 1 < n;
+      if (!valid) { html += `<div class="st-cell invalid">—</div>`; continue; }
+      let cls = 'st-cell';
+      const isL = (i === l && j === k);
+      const isR = (i === r2 && j === k);
+      if (isL && isR) cls += ' highlighted-both';
+      else if (isL) cls += ' highlighted-l';
+      else if (isR) cls += ' highlighted-r';
+      html += `<div class="${cls}">${sparseMin[i][j]}</div>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+/* BUILD MODE */
+function renderBuildMode() {
+  const n = arr.length;
+  const j = buildLevel;
+  const maxJ = Math.min(LOG - 1, Math.ceil(Math.log2(n + 1)));
+  document.getElementById('build-step-label').textContent = `Level ${j} of ${maxJ}`;
+
+  const explains = [
+    `<strong>Level 0 (base case):</strong> <code>sparse[i][0] = arr[i]</code> — each cell covers a range of length 2<sup>0</sup> = 1. There are ${n} cells. This is just the array itself.`,
+    ...Array.from({length: maxJ}, (_, jj) => {
+      const jlv = jj + 1;
+      const ws = 1 << jlv;
+      const half = ws >> 1;
+      const count = Math.max(0, n - ws + 1);
+      return `<strong>Level ${jlv}:</strong> each cell covers 2<sup>${jlv}</sup> = ${ws} elements.<br>
+        <code>sparse[i][${jlv}] = min(sparse[i][${jlv-1}], sparse[i+${half}][${jlv-1}])</code><br>
+        Split the range in half — left half starts at i, right half starts at i+${half}. Combine their level-${jlv-1} answers. ${count} valid cells in this level.`;
+    })
+  ];
+  document.getElementById('build-explain').innerHTML = explains[Math.min(j, explains.length - 1)];
+
+  const cols = j + 2;
+  const grid = document.getElementById('st-grid-build');
+  grid.style.gridTemplateColumns = `38px repeat(${cols}, var(--cell-size))`;
+  let html = `<div class="st-cell header"></div>`;
+  for (let jj = 0; jj <= j + 1; jj++) html += `<div class="st-cell header">2<sup>${jj}</sup></div>`;
+  for (let i = 0; i < n; i++) {
+    html += `<div class="st-cell header" style="font-size:11px">${i}</div>`;
+    for (let jj = 0; jj <= j + 1; jj++) {
+      const valid = i + (1 << jj) - 1 < n;
+      const filled = jj <= j;
+      if (!valid || !filled) {
+        html += `<div class="st-cell invalid" style="opacity:${filled && !valid ? .15 : .08}">—</div>`;
+        continue;
+      }
+      const isCurrent = jj === j;
+      let cls = 'st-cell' + (isCurrent ? ' highlighted-l' : '');
+      html += `<div class="${cls}">${sparseMin[i][jj]}</div>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+function buildNext() {
+  const maxJ = Math.ceil(Math.log2(arr.length + 1));
+  if (buildLevel < maxJ) { buildLevel++; renderBuildMode(); }
+}
+function buildPrev() {
+  if (buildLevel > 0) { buildLevel--; renderBuildMode(); }
+}
+
+/* TABLE MODE */
+function setTableView(v) {
+  tableView = v;
+  ['min','max','gcd'].forEach(t => document.getElementById('tbl-'+t+'-btn').classList.toggle('active', t===v));
+  const interps = {
+    min: 'sparse[i][j] = <strong>minimum</strong> in range [i, i + 2<sup>j</sup> − 1]',
+    max: 'sparse[i][j] = <strong>maximum</strong> in range [i, i + 2<sup>j</sup> − 1]',
+    gcd: 'sparse[i][j] = <strong>GCD</strong> of range [i, i + 2<sup>j</sup> − 1]'
+  };
+  document.getElementById('table-interp').innerHTML = interps[v];
+  renderFullTable();
+}
+
+function renderFullTable() {
+  const n = arr.length;
+  const table = tableView === 'min' ? sparseMin : tableView === 'max' ? sparseMax : sparseGCD;
+  const grid = document.getElementById('st-grid-full');
+  const maxJ = Math.min(LOG, Math.ceil(Math.log2(n + 1)) + 1);
+  grid.style.gridTemplateColumns = `38px repeat(${maxJ}, var(--cell-size))`;
+  let html = `<div class="st-cell header"></div>`;
+  for (let j = 0; j < maxJ; j++) html += `<div class="st-cell header">2<sup>${j}</sup></div>`;
+  for (let i = 0; i < n; i++) {
+    html += `<div class="st-cell header" style="font-size:11px">${i}</div>`;
+    for (let j = 0; j < maxJ; j++) {
+      const valid = i + (1 << j) - 1 < n;
+      html += valid
+        ? `<div class="st-cell">${table[i][j]}</div>`
+        : `<div class="st-cell invalid">—</div>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+function setMode(m) {
+  mode = m;
+  ['query','build','table'].forEach(t => {
+    document.getElementById('mode-'+t).style.display = t === m ? '' : 'none';
+    document.getElementById('tab-'+t).classList.toggle('active', t === m);
+  });
+  if (m === 'query') updateQuery();
+  else if (m === 'build') renderBuildMode();
+  else if (m === 'table') renderFullTable();
+}
+
+// Init
+rebuild();
+</script>
